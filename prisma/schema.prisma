@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model District {
+  id       String   @id
+  blocks   Block[]
+  schools  School[]
+  coverage GrantCoverage[]
+}
+
+model Block {
+  id         String @id
+  districtId String
+  district   District @relation(fields: [districtId], references: [id])
+  schools    School[]
+  @@index([districtId])
+}
+
+model School {
+  id         String @id
+  name       String
+  districtId String
+  blockId    String
+  district   District @relation(fields: [districtId], references: [id])
+  block      Block @relation(fields: [blockId], references: [id])
+  responses  MonthlyResponse[]
+  @@index([districtId, blockId])
+}
+
+model MonthlyResponse {
+  id             String @id
+  schoolId       String
+  month          String
+  timestamp      String
+  conducted      Boolean
+  evidence       Boolean
+  classes        String
+  subject        String
+  sourceFile     String
+  sourceRow      Int
+  importId       String
+  raw            Json
+  school         School @relation(fields: [schoolId], references: [id])
+  import         ImportBatch @relation(fields: [importId], references: [id])
+  grades         GradeResponse[]
+  @@unique([schoolId, month])
+  @@index([month])
+}
+
+model GradeResponse {
+  responseId String
+  grade      Int
+  enrollment Int
+  science    Int
+  math       Int
+  response   MonthlyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  @@id([responseId, grade])
+}
+
+model Grant {
+  id          String @id
+  donor       String
+  name        String
+  periodStart String
+  periodEnd   String
+  months      GrantMonth[]
+  coverage    GrantCoverage[]
+}
+
+model GrantCoverage {
+  grantId    String
+  districtId String
+  grant      Grant @relation(fields: [grantId], references: [id])
+  district   District @relation(fields: [districtId], references: [id])
+  @@id([grantId, districtId])
+}
+
+model GrantMonth {
+  id         String @id
+  grantId    String
+  month      String
+  grant      Grant @relation(fields: [grantId], references: [id])
+  finances   FinanceLine[]
+  performance GrantPerformance?
+  evidence   EvidenceAsset[]
+  @@unique([grantId, month])
+  @@index([month])
+}
+
+model FinanceLine {
+  grantMonthId String
+  line         String
+  approved     Int
+  monthly      Int
+  cumulative   Int
+  sourceRate   Float
+  note         String
+  sourceFile   String
+  sourceRow    Int
+  grantMonth   GrantMonth @relation(fields: [grantMonthId], references: [id])
+  @@id([grantMonthId, line])
+}
+
+model GrantPerformance {
+  grantMonthId String @id
+  data         Json
+  sourceFile   String
+  sourceRow    Int
+  grantMonth   GrantMonth @relation(fields: [grantMonthId], references: [id])
+}
+
+model EvidenceAsset {
+  id           String @id
+  grantMonthId String
+  data         Json
+  sourceFile   String
+  sourceRow    Int
+  grantMonth   GrantMonth @relation(fields: [grantMonthId], references: [id])
+  @@index([grantMonthId])
+}
+
+model ImportBatch {
+  id        String @id
+  source    String
+  hash      String
+  createdAt DateTime @default(now())
+  summary   Json
+  responses MonthlyResponse[]
+  @@unique([source, hash])
+}
