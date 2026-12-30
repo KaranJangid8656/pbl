@@ -1,37 +1,123 @@
 # Mantra4Change Program Intelligence
 
-A school implementation and grant reporting workspace built for the Mantra4Change assessment. All schools, grants, financial units and media in the supplied dataset are synthetic.
+**School implementation insights and evidence-backed grant reporting in one workspace.**
 
-## Features
+Built for the Mantra4Change Lead Full-Stack Product Developer Assessment. The application turns six synthetic CSV datasets into a working program monitoring and grant reporting experience, from source validation to a downloadable PDF report.
 
-- Monthly program metrics, five filters, trends and previous-month comparisons
-- District and block comparisons, drill-down and deterministic risk categories
-- Grant finance, performance, milestones, linked evidence and copyable report previews
-- Filter-aware leadership reviews and proposed follow-up actions
-- Optional Gemini fact ordering with validated deterministic fallback
-- Source validation, repeatable transactional imports and import history
+![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791) ![Prisma](https://img.shields.io/badge/Prisma-6-2D3748)
+
+## At a glance
+
+| Dataset | Scope |
+| --- | --- |
+| PBL school responses | 6,900 school-month records across July–September 2025 |
+| Geography | 2,300 schools, 38 districts and 395 blocks |
+| Grant reporting | 3 grants, 9 grant-month performance records and 45 finance lines |
+| Evidence | 9 indexed synthetic media assets |
+
+The supplied data is synthetic. Original CSV files remain unchanged during inspection and import.
+
+## Product workflow
+
+```mermaid
+flowchart LR
+    A[Original CSVs] --> B[Inspect and validate]
+    B --> C[Transactional import]
+    C --> D[(PostgreSQL)]
+    D --> E[Program intelligence]
+    D --> F[Grant reporting]
+    E --> G[Review gaps and priorities]
+    F --> H[Preview evidence-backed report]
+    H --> I[Copy or download PDF]
+    G --> J[Monthly leadership review]
+```
+
+### 1. Monitor program implementation
+
+Open **Overview** to review participating schools, evidence submission, enrollment and session attendance. Select a reporting month, district, block, grade or subject to refine the view. Trend charts and previous-month comparisons use the selected scope.
+
+### 2. Investigate gaps
+
+Use **District Performance** to compare districts and drill into blocks. Sort by attendance to identify areas for follow-up. **Risk & Gap Analysis** applies the documented thresholds to actual indicator values.
+
+### 3. Prepare a leadership review
+
+In **AI Insights**, select the reporting scope and generate a monthly review. The output includes verified metrics, changes, priority areas, discussion points and proposed follow-up actions. Copy the summary for a meeting brief.
+
+### 4. Produce a grant report
+
+1. Open **Grant Reporting** and select a grant and reporting month.
+2. Review approved and utilized units, outcomes, milestones and linked evidence.
+3. Select **Generate report** to refresh the structured report preview.
+4. Select **Copy** or **Download PDF** to export the report.
+
+The PDF contains the displayed report text, with section headings and page numbers. Indexed media is available in the workspace for review.
+
+### 5. Maintain source data
+
+**Data Management** displays imported record counts and source fingerprints. Reimporting validates the configured files and replaces their records in a transaction. Repeated imports do not create duplicate school-month records.
 
 ## Architecture
 
-Next.js App Router serves the React interface and typed route handlers. PostgreSQL stores normalized records through Prisma. Server services calculate metrics from school-month and grade records. The browser consumes aggregate API responses. CSV import uses PapaParse and Zod. Recharts renders the charts and Lucide supplies icons.
+```mermaid
+flowchart TB
+    UI[React workspace] --> API[Next.js route handlers]
+    API --> S[Program and grant services]
+    S --> M[Deterministic metrics and risk rules]
+    S --> P[Prisma ORM]
+    P --> DB[(PostgreSQL)]
+    API --> AI[Optional Gemini service]
+    M --> AI
+    AI --> V[Validate fact IDs or use fallback]
+    V --> UI
+    UI --> PDF[Client-side PDF export]
+    CSV[CSV sources] --> IMP[Import script: PapaParse and Zod]
+    IMP --> P
+```
 
-| Location | Purpose |
-| --- | --- |
-| `app/` | Pages, layout and API routes |
-| `components/` | Workspace navigation, filters, charts and reporting views |
-| `lib/` | Database access, analytics, grant reports and AI service |
-| `prisma/` | Schema and SQL migrations |
-| `scripts/` | Source inspection and transactional import |
-| `tests/` | Business logic tests using actual source data |
-| `docs/` | Data dictionary, profiling output and assumptions |
+| Layer | Technology | Responsibility |
+| --- | --- | --- |
+| Interface | Next.js App Router, React, Tailwind CSS, Lucide | Navigation, filters, tables and reporting views |
+| Visualization | Recharts | Monthly trends and geography comparisons |
+| API | Next.js Route Handlers, TypeScript, Zod | Validated requests and structured responses |
+| Storage | PostgreSQL, Prisma | Relational records, provenance and migrations |
+| Ingestion | PapaParse, Zod | CSV parsing, validation and repeatable imports |
+| AI | Optional Gemini API | Ordering verified facts with deterministic fallback |
+| Export | jsPDF | Downloadable, paginated grant reports |
 
-The original datasets live alongside the application in `02_Primary_PBL_Data/` and `03_Grant_Reporting_Evidence/`. Keep this directory structure when running locally. Original CSVs are read without modification.
+### Data model
 
-## Local setup
+```mermaid
+erDiagram
+    District ||--o{ Block : contains
+    District ||--o{ School : locates
+    Block ||--o{ School : contains
+    School ||--o{ MonthlyResponse : reports
+    MonthlyResponse ||--o{ GradeResponse : includes
+    ImportBatch ||--o{ MonthlyResponse : sources
+    Grant ||--o{ GrantCoverage : defines
+    District ||--o{ GrantCoverage : covered_by
+    Grant ||--o{ GrantMonth : reports
+    GrantMonth ||--o{ FinanceLine : contains
+    GrantMonth ||--o| GrantPerformance : measures
+    GrantMonth ||--o{ EvidenceAsset : references
+```
 
-Requirements are Node.js 22.16 or newer, npm and Docker Desktop or a compatible PostgreSQL 16 instance.
+School code and month identify a response. Grant ID and month identify a grant reporting period. Grant coverage is recorded by district. The source does not contain a direct school-to-grant key.
 
-~~~powershell
+## Getting started
+
+### Prerequisites
+
+- Node.js 22.16 or newer and npm
+- Docker Desktop with Docker Compose, or PostgreSQL 16
+- The original dataset folders alongside `mantra4change/`
+
+### Local setup
+
+Run these commands from the assignment folder containing `mantra4change/`.
+
+```powershell
 Set-Location mantra4change
 npm ci --legacy-peer-deps
 Copy-Item .env.example .env
@@ -41,52 +127,142 @@ npm run db:deploy
 npm run data:validate
 npm run data:import
 npm run dev
-~~~
+```
 
-Open http://localhost:3000. The compose database binds to localhost port 5433. Update `DATABASE_URL` if using another instance. The included credentials are for local development only. Use `npm run build` followed by `npm start` for the production build.
+Visit **http://localhost:3000**. The local PostgreSQL container uses port **5433**. If you already have PostgreSQL, update `DATABASE_URL` in `.env` and skip the Docker command.
 
-## Data model and import
+### Production build
 
-Districts contain blocks and schools. A school has one monthly response per reporting month in the supplied data. Grade responses store enrollment and Math and Science session attendance separately. Grants have coverage districts and monthly records with finance lines, one performance record and indexed evidence assets. Source filenames and row numbers are retained. Import batches record file hashes and validated row counts.
+```powershell
+npm run build
+npm start
+```
 
-`npm run data:inspect` regenerates the profile in `docs/data-profile.json`. The inspection report in `docs/phase-1-inspection.md` explains the source fields and relationship checks. `npm run data:validate` validates all six files and evidence paths without a database. `npm run data:import` validates first and replaces the configured source records inside a transaction. Repeating the import does not duplicate records. Batch history identifies distinct source revisions.
+Development and builds use webpack to accommodate restricted Windows environments where Turbopack junction creation can fail.
 
-## Metrics and assumptions
+### Environment variables
 
-- Schools are distinct school codes within a month. Participation is conducted Yes divided by sampled schools.
-- Evidence submission is evidence Yes divided by sampled schools, matching grant performance. A conditional rate among participating schools would use a different denominator.
-- Enrollment sums Classes 6–8 once per school. Grade selection restricts the included class counts. Subject selection matches combined Math and Science responses to either subject.
-- Session attendance sums the relevant subject and grade values. The overall rate divides attendance by twice enrollment, matching the source convention. A single-subject selection uses one potential session per enrolled student. Attendance counts session attendance and can include the same student twice.
-- Grade and subject filters select responses using reported categories. Schools marked Not conducted have no reported grade, so they cannot be attributed to a particular grade. This can affect participation denominators under a grade filter.
-- Month changes subtract the previous calendar month rate in percentage points. Missing denominators and unavailable prior periods remain unavailable.
-- Risk uses On Track at 75% or higher, Behind at 60% to below 75%, At Risk at 35% to below 60%, and Critical below 35%. Invalid values are unavailable. Geographic risk uses attendance, and other indicators can be classified separately.
-- Grant utilization is cumulative utilized units divided by approved units, summed across budget lines for the selected grant-month. Budgets repeat across months. The source does not specify a currency.
+| Variable | Purpose | Local default |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection | See `.env.example` |
+| `AI_ENABLED` | Enable optional Gemini integration | `false` |
+| `GEMINI_API_KEY` | Server-side API credential | Empty |
 
-Grant coverage can be reconciled to PBL records by district and month. There is no explicit school-to-grant key. Grant reports use the grant performance source and indexed evidence for the selected period.
+Keep `.env` private. To enable Gemini, set `AI_ENABLED=true` and supply a valid key, then restart the application.
 
-## AI and configuration
+## Data pipeline
 
-| Variable | Purpose |
+The application expects this directory layout.
+
+```text
+M4C/
+├── 02_Primary_PBL_Data/
+│   └── csv_exports/
+├── 03_Grant_Reporting_Evidence/
+│   ├── csv/
+│   └── images/
+└── mantra4change/
+    ├── app/
+    ├── components/
+    ├── lib/
+    ├── prisma/
+    ├── scripts/
+    ├── tests/
+    └── docs/
+```
+
+| Command | Purpose |
 | --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `AI_ENABLED` | Set to `true` to enable Gemini |
-| `GEMINI_API_KEY` | Server-side Gemini credential |
+| `npm run data:inspect` | Regenerate the source profile and relationship checks |
+| `npm run data:validate` | Validate configured CSVs and indexed image paths |
+| `npm run data:import` | Import validated records into PostgreSQL |
+| `npm run db:deploy` | Apply committed database migrations |
+| `npm run db:generate` | Generate the Prisma client |
 
-The application computes facts deterministically. The optional model receives structured, verified statements and returns an ordering of their IDs. The service validates that every ID appears exactly once and renders only the verified statements. Invalid output, timeouts and provider failures return the deterministic report. This conservative design limits free-form narrative generation. No raw CSV or credentials are sent to the model.
+The importer records source filenames, row numbers and file fingerprints. It rejects duplicate keys and invalid required values. See the [Phase 1 inspection report](docs/phase-1-inspection.md) and [full data profile](docs/data-profile.json) for exact source headers and examples.
 
-## Verification
+## Calculation reference
 
-~~~powershell
+| Indicator | Formula |
+| --- | --- |
+| Participation | Schools conducting PBL ÷ sampled schools × 100 |
+| Evidence submission | Schools with evidence ÷ sampled schools × 100 |
+| Enrollment | Sum of class enrollment once per school-month |
+| Attendance | Sum of Math and Science session attendance |
+| Attendance rate | Session attendance ÷ twice enrollment × 100 |
+| Single-subject attendance rate | Selected subject attendance ÷ enrollment × 100 |
+| Grant utilization | Cumulative utilized units ÷ approved units × 100 |
+| Month change | Current rate − previous calendar month rate, in percentage points |
+
+Grade filters restrict class counts. Schools with no conducted grade cannot be attributed to a specific grade. Attendance represents session attendance and may count a student twice. Grant finance units have no specified currency. Approved budgets repeat across months, so utilization is calculated within the selected grant-month.
+
+### Risk thresholds
+
+| Category | Rate |
+| --- | --- |
+| On Track | ≥ 75% |
+| Behind | ≥ 60% and < 75% |
+| At Risk | ≥ 35% and < 60% |
+| Critical | < 35% |
+| Unavailable | Missing or invalid value |
+
+Geographic risk uses attendance rate. Risk classification runs independently of AI.
+
+## Responsible AI
+
+The AI service receives verified statements derived from server-side calculations. Gemini can reorder their IDs for a leadership review. The service validates the returned IDs and renders the original statements. A timeout, invalid response or disabled provider triggers deterministic output.
+
+```mermaid
+flowchart LR
+    A[Source records] --> B[Deterministic calculations]
+    B --> C[Verified facts]
+    C --> D[Optional model ordering]
+    D --> E{Valid IDs?}
+    E -->|Yes| F[Verified output]
+    E -->|No| G[Deterministic fallback]
+    C --> G
+```
+
+Raw CSV files and API credentials are never included in the model prompt. Live provider behavior requires a configured API key.
+
+## API reference
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/program?month=2025-09` | Filtered metrics, trends and geography |
+| POST | `/api/review?month=2025-09` | Monthly review and proposed actions |
+| GET | `/api/grants` | Grant list and reporting periods |
+| GET | `/api/grants/:id?month=2025-09` | Grant detail and report preview |
+| POST | `/api/grants/:id/report?month=2025-09` | Generate a report |
+| GET | `/api/evidence/:id` | Serve a validated evidence image |
+| GET | `/api/data` | Import history and record counts |
+| POST | `/api/data/import` | Reimport configured source files |
+| GET | `/api/settings` | Runtime AI configuration status |
+
+## Quality checks
+
+```powershell
 npm test
 npm run lint
 npx tsc --noEmit
 npm run build
-~~~
+```
 
-The tests cover risk boundaries, source-based metric reconciliation, filtering, geographic aggregation, comparisons and finance utilization. The migration and repeat import were verified against PostgreSQL 16. The program, grant, review and evidence endpoints were smoke tested locally.
+Tests cover risk boundaries, source reconciliation, filters, aggregation, finance utilization, evidence path safety, AI fallback and PDF generation. PostgreSQL migrations and repeat imports were verified locally. Program, grant, review and evidence APIs were smoke tested.
 
-## Production considerations
+## Security and deployment
 
-This assessment workspace has no authentication or role-based authorization. Before deployment, add identity management, authorization for imports and reporting, rate limits, audit logging, secret management, backups and monitoring. The import endpoint accepts only the configured local sources. Evidence serving resolves real paths inside the images directory and only serves PNG files. Deploy the source evidence directory alongside the application or configure an equivalent protected asset store.
+- Database credentials and AI keys are server-side environment variables.
+- Evidence paths are resolved against the images directory and checked after resolving filesystem links.
+- Imports use fixed source locations and transactional writes.
+- The assessment workspace has no authentication or role-based access control. Add both before exposing it to external users.
+- Review dependency security findings, configure backups and monitoring, and use a managed secret store before production deployment.
+- Multiple application replicas would require distributed import coordination. The current import guard is process-local.
 
-The app uses webpack for development and builds to avoid a Windows junction permission error encountered with Turbopack. Dependency auditing reported four high-severity findings after installation. Review and update dependencies before production deployment. Import execution is single-process guarded and would need a distributed job queue for multiple replicas. Future improvements include export formats, approval workflows, more detailed quality reporting and incremental aggregation for larger datasets.
+## Technical review notes
+
+The central design decision is to preserve the **school-month** grain and calculate metrics on the server. This avoids counting a school or its enrollment once per subject. Grade-level records preserve session detail for filtered calculations.
+
+Grant performance is sourced from its own CSV and joined to finance and evidence by grant ID and reporting month. The source coverage districts reconcile to the reported school counts and enrollment across all nine grant-months.
+
+AI is deliberately constrained to verified facts. This keeps risk classification, financial calculations and report generation usable when the provider is unavailable. Proposed actions remain unassigned until a team reviews them.
