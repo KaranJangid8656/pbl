@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 
-export function createReportPdf(report: string, grantName: string, month: string) {
+export function createReportPdf(report: string, grantName: string, month: string, title = "Grant report") {
   const pdf = new jsPDF({unit:"mm",format:"a4"});
   const width = 210, height = 297, margin = 18, contentWidth = width - margin * 2;
   let y = 23;
@@ -16,7 +16,7 @@ export function createReportPdf(report: string, grantName: string, month: string
   header();
   pdf.setTextColor(23,45,59);
   pdf.setFontSize(20);
-  pdf.text("Grant report",margin,y);
+  pdf.text(title,margin,y);
   y += 9;
   pdf.setFont("helvetica","normal");
   pdf.setFontSize(10);

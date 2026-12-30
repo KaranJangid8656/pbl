@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, BookOpen, Menu, Check, BarChart3, Download } from "lucide-react";
+import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, Sun, Moon } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { sections, type Section } from "@/lib/sections";
 import { classifyRisk } from "@/lib/analytics";
@@ -15,6 +15,33 @@ const icons = [LayoutGrid,ChartNoAxesCombined,Map,ShieldAlert,FileText,Sparkles,
 const fmt = (v:number|null|undefined) => v == null ? "—" : v.toFixed(1)+"%";
 const num = (v:number) => v.toLocaleString("en-IN");
 const monthLabel = (m:string) => new Date(m+"-01T12:00:00Z").toLocaleDateString("en",{month:"short",year:"numeric",timeZone:"UTC"});
+type Theme = "light" | "dark";
+const subscribeTheme = (notify:() => void) => {
+  const syncStorage = (event:StorageEvent) => {
+    if (event.key !== "m4c-theme" && event.key !== null) return;
+    const value = event.newValue;
+    document.documentElement.dataset.theme = value === "dark" || value === "light" ? value :
+      window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    notify();
+  };
+  window.addEventListener("m4c-theme-change",notify);
+  window.addEventListener("storage",syncStorage);
+  return () => { window.removeEventListener("m4c-theme-change",notify); window.removeEventListener("storage",syncStorage); };
+};
+const getTheme = (): Theme => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+const serverTheme = (): Theme => "light";
+function ThemeToggle() {
+  const theme = useSyncExternalStore(subscribeTheme,getTheme,serverTheme);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("m4c-theme",next); } catch {}
+    window.dispatchEvent(new Event("m4c-theme-change"));
+  };
+  return <button className="theme-toggle" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+    {theme === "dark" ? <Sun size={18}/> : <Moon size={18}/>}
+  </button>;
+}
 function useResource<T>(url:string|null) {
   const [data,setData] = useState<T|null>(null), [error,setError] = useState(""), [loading,setLoading] = useState(false);
   const [version,setVersion] = useState(0);
@@ -66,14 +93,14 @@ function PerformanceTable({data,blocks=false,onDistrict}:{data:Program;blocks?:b
 function Trend({data}:{data:Program}) {
   const chart = data.trends.map(t => ({...t,month:monthLabel(t.month)}));
   return <Panel title="Implementation trends" subtitle="Monthly rates across the selected scope">
-    <div className="legend"><span><i style={{background:"#177f80"}}/>Participation</span><span><i style={{background:"#7593bd"}}/>Evidence</span><span><i style={{background:"#a38b63"}}/>Attendance</span></div>
+    <div className="legend"><span><i style={{background:"var(--chart-one)"}}/>Participation</span><span><i style={{background:"var(--chart-two)"}}/>Evidence</span><span><i style={{background:"var(--chart-three)"}}/>Attendance</span></div>
     <div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={chart} margin={{top:12,right:12,left:-22,bottom:4}}>
-      <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="#e3e9ec"/><XAxis dataKey="month" tick={{fontSize:12,fill:"#61717e"}} axisLine={false} tickLine={false}/>
-      <YAxis domain={[0,100]} tickFormatter={v => v+"%"} tick={{fontSize:11,fill:"#61717e"}} axisLine={false} tickLine={false}/>
-      <Tooltip formatter={v => fmt(Number(v))}/>
-      <Area dataKey="participationRate" name="Participation" stroke="#177f80" fill="#dcefee" strokeWidth={2.5} type="monotone"/>
-      <Area dataKey="evidenceRate" name="Evidence" stroke="#7593bd" fill="#eaf0f8" fillOpacity={0.45} strokeWidth={2} type="monotone"/>
-      <Area dataKey="attendanceRate" name="Attendance" stroke="#a38b63" fill="#f4eee3" fillOpacity={0.25} strokeWidth={2} type="monotone"/>
+      <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)"/><XAxis dataKey="month" tick={{fontSize:12,fill:"var(--muted)"}} axisLine={false} tickLine={false}/>
+      <YAxis domain={[0,100]} tickFormatter={v => v+"%"} tick={{fontSize:11,fill:"var(--muted)"}} axisLine={false} tickLine={false}/>
+      <Tooltip formatter={v => fmt(Number(v))} contentStyle={{background:"var(--surface)",border:"1px solid var(--line)",color:"var(--ink)",borderRadius:10}}/>
+      <Area dataKey="participationRate" name="Participation" stroke="var(--chart-one)" fill="var(--chart-fill)" strokeWidth={2.5} type="monotone"/>
+      <Area dataKey="evidenceRate" name="Evidence" stroke="var(--chart-two)" fill="var(--chart-two)" fillOpacity={0.12} strokeWidth={2} type="monotone"/>
+      <Area dataKey="attendanceRate" name="Attendance" stroke="var(--chart-three)" fill="var(--chart-three)" fillOpacity={0.08} strokeWidth={2} type="monotone"/>
     </AreaChart></ResponsiveContainer></div>
   </Panel>;
 }
@@ -81,9 +108,9 @@ function AreaComparison({data,blocks}:{data:Program;blocks:boolean}) {
   const rows = [...(blocks ? data.blockPerformance : data.districtPerformance)].sort((a,b) => (a.attendanceRate ?? 101)-(b.attendanceRate ?? 101)).slice(0,6);
   return <Panel title={blocks ? "Block comparison" : "District comparison"} subtitle="Lowest attendance rates in the current scope">
     <div className="chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={rows} layout="vertical" margin={{left:10,right:20,top:8}}>
-      <CartesianGrid horizontal={false} stroke="#e3e9ec"/><XAxis type="number" domain={[0,100]} tickFormatter={v => v+"%"} tick={{fontSize:11}}/>
-      <YAxis type="category" dataKey="name" width={blocks ? 135 : 90} tick={{fontSize:11}}/><Tooltip formatter={v => fmt(Number(v))}/>
-      <Bar dataKey="attendanceRate" name="Attendance" fill="#328c8a" radius={[0,4,4,0]}/>
+      <CartesianGrid horizontal={false} stroke="var(--line)"/><XAxis type="number" domain={[0,100]} tickFormatter={v => v+"%"} tick={{fontSize:11,fill:"var(--muted)"}}/>
+      <YAxis type="category" dataKey="name" width={blocks ? 135 : 90} tick={{fontSize:11,fill:"var(--muted)"}}/><Tooltip formatter={v => fmt(Number(v))} contentStyle={{background:"var(--surface)",border:"1px solid var(--line)",color:"var(--ink)",borderRadius:10}}/>
+      <Bar dataKey="attendanceRate" name="Attendance" fill="var(--chart-one)" radius={[0,4,4,0]}/>
     </BarChart></ResponsiveContainer></div>
   </Panel>;
 }
@@ -94,7 +121,21 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
   const [review,setReview] = useState<{text:string;mode:string;discussion:string[];actions:{title:string;description:string;owner:string;due:string;priority:string;status:string;area:string;metric:string}[]}|null>(null);
   const [busy,setBusy] = useState(false), [reviewError,setReviewError] = useState("");
   const [reviewKey,setReviewKey] = useState("");
+  const [pdfError,setPdfError] = useState("");
   const key = params.toString();
+  const reviewText = review && reviewKey === key ? [
+    "Program summary\n"+review.text,
+    "Leadership discussion\n"+review.discussion.map(d => "• "+d).join("\n"),
+    "Suggested follow-up\nProposals for review. No actions have been assigned.\n"+
+      review.actions.map(a => `${a.title} · ${a.area}\n${a.description}\n${a.owner} · Suggested due ${a.due} · ${a.metric} · ${a.priority}`).join("\n\n")
+  ].join("\n\n") : "";
+  const downloadReview = async () => {
+    setPdfError("");
+    try {
+      const {createReportPdf} = await import("@/lib/report-pdf");
+      createReportPdf(reviewText,"Monthly program review",month,"Program review").save(`program_review_${month}.pdf`);
+    } catch { setPdfError("PDF download failed. Please try again."); }
+  };
   const generate = async () => {
     setBusy(true); setReviewError("");
     try {
@@ -130,7 +171,7 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
     {data && m && <>
       {loading && <div className="loading">Updating selection…</div>}
       {(section === "overview" || section === "program") && <>
-        <div className="kpis">{cards.map(c => <div className="kpi" key={c.label}><div className="kpi-label">{c.label}<c.icon size={17}/></div>
+        <div className="kpis program-kpis">{cards.map(c => <div className="kpi" key={c.label}><div className="kpi-label">{c.label}<c.icon size={17}/></div>
           <strong>{c.value}</strong><small>{"delta" in c && c.delta != null ? <><span className={c.delta >= 0 ? "positive" : "negative"}>{c.delta >= 0 ? "+" : ""}{c.delta.toFixed(1)} pp</span> vs prior month</> : "Selected period"}</small>
           {c.label === "Participation" && <small>Previous {fmt(data.comparison.participation.previous)}</small>}
           {c.label === "Evidence submitted" && <small>Previous {fmt(data.comparison.evidence.previous)}</small>}
@@ -151,8 +192,9 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
         </Panel><PerformanceTable data={data}/><PerformanceTable data={data} blocks/></>}
       {section === "insights" && <Panel title="Monthly program review" subtitle="Grounded in the current filters and verified metrics."
         action={<button className="primary" onClick={generate} disabled={busy}><Sparkles size={16}/>{busy ? "Generating…" : "Generate review"}</button>}>
-        {reviewError && <p className="alert">{reviewError}</p>}
-        {review && reviewKey === key ? <div className="report"><div className="report-tools"><Badge value={review.mode}/><CopyButton text={review.text+"\n\nDiscussion points\n"+review.discussion.join("\n")}/></div>
+        {(reviewError || pdfError) && <p className="alert">{reviewError || pdfError}</p>}
+        {review && reviewKey === key ? <div className="report"><div className="report-tools"><Badge value={review.mode}/>
+          <div className="report-actions"><CopyButton text={reviewText}/><button className="button" onClick={downloadReview}><Download size={15}/> Download PDF</button></div></div>
           <p className="pre">{review.text}</p><h3>Leadership discussion</h3><ul>{review.discussion.map(d => <li key={d}>{d}</li>)}</ul>
           <h3>Suggested follow-up</h3><p className="body-copy">Proposals for review. No actions have been assigned.</p>
           {review.actions.map((a,i) => <div className="priority-row" key={i}><div><b>{a.title} · {a.area}</b><small>{a.description}</small>
@@ -265,7 +307,7 @@ export function Workspace({section}:{section:Section}) {
   const label = sections.find(s => s.id === section)?.label ?? "Overview";
   return <div className="shell">
     <aside className={menu ? "sidebar open" : "sidebar"}>
-      <div className="brand"><div className="brand-mark"><BookOpen size={23} strokeWidth={2.2}/></div><div><b>Mantra4Change</b><small>Program Intelligence</small></div></div>
+      <div className="brand"><div><b>Mantra4Change</b><small>Program Intelligence</small></div></div>
       <div className="nav-label">WORKSPACE</div>
       <nav>{sections.map((s,i) => {
         const Icon = icons[i];
@@ -275,7 +317,7 @@ export function Workspace({section}:{section:Section}) {
     </aside>
     <div className="main"><header className="topbar"><button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation"><Menu size={20}/></button>
       <div className="crumb"><span>Workspace</span><ChevronRight size={14}/><b>{label}</b></div>
-      <div className="header-right"><span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><span className="avatar" title="Program workspace">PW</span></div>
+      <div className="header-right"><span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><ThemeToggle/><span className="avatar" title="Program workspace">PW</span></div>
     </header>
     <main className="content">
       {section === "grants" ? <GrantView/> : section === "data" ? <DataView/> : section === "settings" ? <SettingsView/> :

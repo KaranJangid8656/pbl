@@ -6,7 +6,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,Helv
 button,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:default}a{color:inherit;text-decoration:none}
 .shell{min-height:100vh;display:flex}.sidebar{width:246px;position:fixed;inset:0 auto 0 0;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5;padding:24px 15px 16px}
 .brand,.sidebar-bottom,.header-right,.crumb,.period,.report-tools{display:flex;align-items:center}.brand{gap:11px;padding:0 7px 28px;border-bottom:1px solid var(--line)}
-.brand-mark{width:39px;height:39px;display:grid;place-items:center;background:#176e70;color:white;border-radius:11px}
 .brand b{display:block;font-size:18px;letter-spacing:-.7px;line-height:1.25}.brand small,.sidebar-bottom small{display:block;color:var(--muted);font-size:11px}
 .nav-label,.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#667b88}.nav-label{margin:27px 12px 12px}
 nav{display:flex;flex-direction:column;gap:4px}.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;color:#465d6b;font-weight:500;font-size:14px;white-space:nowrap}
@@ -44,3 +43,71 @@ nav{display:flex;flex-direction:column;gap:4px}.nav-item{display:flex;align-item
 @media(min-width:1450px){.kpis{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media(max-width:1050px){.sidebar{width:215px}.main{margin-left:215px}.content{padding:24px 20px}.topbar{padding:0 20px}.two-col{grid-template-columns:1fr}}
 @media(max-width:760px){.sidebar{transform:translateX(-100%);width:246px;top:60px;box-shadow:3px 0 14px #182d3b15}.sidebar.open{transform:translateX(0)}.main{margin-left:0}.menu-button{display:block}.topbar{height:60px;gap:10px}.crumb{flex:1}.content{padding:20px 14px}.period{display:none}.filters{gap:9px}.select-field{min-width:125px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:14px}.sidebar .brand{padding-bottom:12px}.sidebar .nav-label{margin-top:14px}}
+
+/* Workspace palette */
+:root {
+  color-scheme: light;
+  --ink:#20263d; --muted:#606b82; --line:#dce1ee; --bg:#f3f4fa;
+  --surface:#ffffff; --surface-soft:#f6f7fc; --accent:#5145c7;
+  --accent-hover:#4034ae; --accent-soft:#eae8ff; --accent-ink:#4033a9;
+  --nav-text:#47536b; --shadow:0 3px 12px rgba(43,40,95,.06);
+  --chart-one:#6254da; --chart-two:#168a93; --chart-three:#be7139; --chart-fill:#e7e4ff;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink:#e7eef2; --muted:#a5b5bf; --line:#34444d; --bg:#10191e;
+  --surface:#19262d; --surface-soft:#213139; --accent:#65d4be;
+  --accent-hover:#45bca5; --accent-soft:#203f40; --accent-ink:#a0e9d7;
+  --nav-text:#b7c6ce; --shadow:0 2px 8px rgba(0,0,0,.14);
+  --chart-one:#59cbb1; --chart-two:#81b5e6; --chart-three:#edb86d; --chart-fill:#24483f;
+}
+body{background:var(--bg);color:var(--ink)}
+.sidebar,.topbar,.filters,.kpi,.panel,footer,.button,select{background:var(--surface);border-color:var(--line)}
+.kpi,.panel{box-shadow:var(--shadow)}
+.brand{padding-left:12px}
+.nav-label,.eyebrow,.nav-item,.kpi-label,.period{color:var(--muted)}
+.nav-item{color:var(--nav-text)}
+.nav-item:hover,.button:hover,tbody tr:hover,th,.report{background:var(--surface-soft)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent-ink);box-shadow:inset 3px 0 var(--accent)}
+.eyebrow,.reset,.text-link,.kpi-label svg{color:var(--accent)}
+.workspace-icon,.avatar{background:var(--accent-soft);color:var(--accent-ink)}
+.period,select,td,th,.priority-row,.evidence-card,.report{border-color:var(--line)}
+.primary{background:#5145c7;border-color:#5145c7;color:#fff}
+.primary:hover{background:#4034ae}
+.kpi-label svg{background:var(--accent-soft);border-radius:8px;padding:5px;width:28px;height:28px}
+.kpi{border-top:3px solid var(--accent-soft)}
+.positive{color:#137563}.negative{color:#a34a35}
+.theme-toggle{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);color:var(--accent-ink)}
+.theme-toggle:hover{background:var(--accent-soft)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[data-theme="dark"] .positive{color:#6ad4b7}
+[data-theme="dark"] .negative{color:#ffad94}
+[data-theme="dark"] .badge{background:#303b54;color:#c5cde1}
+[data-theme="dark"] .badge.on-track{background:#173d36;color:#86ddbc}
+[data-theme="dark"] .badge.behind{background:#453820;color:#f1d28d}
+[data-theme="dark"] .badge.at-risk{background:#492f27;color:#ffb991}
+[data-theme="dark"] .badge.critical{background:#482830;color:#ffabb7}
+[data-theme="dark"] .alert{background:#442f28;border-color:#75503a;color:#ffd1ac}
+[data-theme="dark"] .recharts-default-tooltip{color:var(--ink)}
+
+/* Dark surfaces and controls */
+[data-theme="dark"] .sidebar{background:#142027}
+[data-theme="dark"] .topbar,[data-theme="dark"] footer{background:#162229}
+[data-theme="dark"] .nav-item.active{box-shadow:inset 3px 0 #65d4be}
+[data-theme="dark"] .kpi{border-top:1px solid var(--line)}
+[data-theme="dark"] .kpi-label svg{background:#243c41;color:#80dcc8}
+[data-theme="dark"] .panel,[data-theme="dark"] .filters{background:#19262d}
+[data-theme="dark"] .period,[data-theme="dark"] select,[data-theme="dark"] .button{background:#1c2b32;color:var(--ink)}
+[data-theme="dark"] .theme-toggle{background:#22333a;color:#c2ded7}
+[data-theme="dark"] .primary{background:#52c3aa;border-color:#52c3aa;color:#102b26}
+[data-theme="dark"] .primary:hover{background:#75d7c1;border-color:#75d7c1}
+[data-theme="dark"] .report,[data-theme="dark"] th{background:#213139}
+[data-theme="dark"] .evidence-card{background:#1c2b32}
+[data-theme="dark"] .badge.on-track{background:#1b4036;color:#94e2be}
+[data-theme="dark"] .badge.behind{background:#403820;color:#f0d388}
+[data-theme="dark"] .badge.at-risk{background:#462f22;color:#ffbd89}
+[data-theme="dark"] .badge.critical{background:#472830;color:#ffacb9}
+
+/* Keep the seven program metrics balanced at desktop widths. */
+@media(min-width:1200px){.program-kpis{grid-template-columns:repeat(7,minmax(0,1fr))}.program-kpis .kpi{padding:13px 10px}}
+@media(min-width:761px) and (max-width:1199px){.program-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
