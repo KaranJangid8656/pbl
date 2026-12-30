@@ -6,12 +6,12 @@ import Papa from "papaparse";
 import { z } from "zod";
 import { PrismaClient } from "@prisma/client";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const pblDir = path.join(root, "02_Primary_PBL_Data/csv_exports");
-const grantDir = path.join(root, "03_Grant_Reporting_Evidence");
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pblDir = path.join(root, "data/source/pbl");
+const grantDir = path.join(root, "data/evidence");
 const files = [
   ...["July","August","September"].map(m => path.join(pblDir, `PBL_School_Response_Data_${m}_2025.csv`)),
-  ...["01_Grant_Profile_and_Finance.csv","02_Grant_Performance_and_Report_Material.csv","03_Evidence_and_Media_Index.csv"].map(f => path.join(grantDir,"csv",f))
+  ...["01_Grant_Profile_and_Finance.csv","02_Grant_Performance_and_Report_Material.csv","03_Evidence_and_Media_Index.csv"].map(f => path.join(root,"data/source/grants",f))
 ];
 const text = z.string().trim().min(1);
 const month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);

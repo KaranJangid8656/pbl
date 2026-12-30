@@ -1,8 +1,8 @@
 "use client";
-import { Fragment, useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
+import { Fragment, useEffect, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, Sun, Moon, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, SlidersHorizontal } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { sections, type Section } from "@/lib/sections";
 import { classifyRisk } from "@/lib/analytics";
@@ -18,33 +18,6 @@ const icons = [LayoutGrid,ChartNoAxesCombined,Map,ShieldAlert,FileText,Sparkles,
 const fmt = (v:number|null|undefined) => v == null ? "—" : v.toFixed(1)+"%";
 const num = (v:number) => v.toLocaleString("en-IN");
 const monthLabel = (m:string) => new Date(m+"-01T12:00:00Z").toLocaleDateString("en",{month:"short",year:"numeric",timeZone:"UTC"});
-type Theme = "light" | "dark";
-const subscribeTheme = (notify:() => void) => {
-  const syncStorage = (event:StorageEvent) => {
-    if (event.key !== "m4c-theme" && event.key !== null) return;
-    const value = event.newValue;
-    document.documentElement.dataset.theme = value === "dark" || value === "light" ? value :
-      window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    notify();
-  };
-  window.addEventListener("m4c-theme-change",notify);
-  window.addEventListener("storage",syncStorage);
-  return () => { window.removeEventListener("m4c-theme-change",notify); window.removeEventListener("storage",syncStorage); };
-};
-const getTheme = (): Theme => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-const serverTheme = (): Theme => "light";
-function ThemeToggle() {
-  const theme = useSyncExternalStore(subscribeTheme,getTheme,serverTheme);
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("m4c-theme",next); } catch {}
-    window.dispatchEvent(new Event("m4c-theme-change"));
-  };
-  return <button className="theme-toggle" onClick={toggle} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-    {theme === "dark" ? <Sun size={18}/> : <Moon size={18}/>}
-  </button>;
-}
 function useResource<T>(url:string|null) {
   const [data,setData] = useState<T|null>(null), [error,setError] = useState(""), [loading,setLoading] = useState(false);
   const [version,setVersion] = useState(0);
@@ -300,7 +273,7 @@ function GrantView() {
   </>;
 }
 function DataView() {
-  type Data = {schools:number;responses:number;grants:number;assets:number;batches:{id:string;source:string;createdAt:string;hash:string}[]};
+  type Data = {schools:number;responses:number;grants:number;assets:number;readOnly?:boolean;batches:{id:string;source:string;createdAt:string;hash:string}[]};
   const {data,error,refresh} = useResource<Data>("/api/data");
   const [busy,setBusy] = useState(false), [message,setMessage] = useState("");
   const run = async () => {
@@ -316,7 +289,8 @@ function DataView() {
     {data && <><div className="kpis">{[["Schools",data.schools],["School-months",data.responses],["Grants",data.grants],["Evidence assets",data.assets]].map(([l,v]) =>
       <div className="kpi" key={l}><div className="kpi-label">{l}</div><strong>{num(Number(v))}</strong><small>Database records</small></div>)}</div>
       <Panel title="Import history" subtitle="Source files are validated before a transactional import."
-        action={<button className="primary" onClick={run} disabled={busy}><RefreshCw size={15}/>{busy ? "Importing…" : "Reimport sources"}</button>}>
+        action={!data.readOnly && <button className="primary" onClick={run} disabled={busy}><RefreshCw size={15}/>{busy ? "Importing…" : "Reimport sources"}</button>}>
+        {data.readOnly && <p className="body-copy">Bundled synthetic assessment data. This deployment is read-only.</p>}
         {message && <p className="body-copy">{message}</p>}<div className="table-wrap"><table><thead><tr><th>Source</th><th>Imported</th><th>Fingerprint</th></tr></thead>
           <tbody>{data.batches.map(b => <tr key={b.id}><td>{b.source}</td><td>{new Date(b.createdAt).toLocaleString()}</td><td><code>{b.hash.slice(0,12)}</code></td></tr>)}</tbody></table></div>
       </Panel></>}
@@ -360,7 +334,7 @@ export function Workspace({section}:{section:Section}) {
     <div className="main"><header className="topbar"><button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation"><Menu size={20}/></button>
       <div className="crumb"><span>Workspace</span><ChevronRight size={14}/><b>{label}</b></div>
       <div className="header-right">{pending && <LoadingLine label={`Opening ${destination}`}/>}
-        <span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><ThemeToggle/><span className="avatar" title="Program workspace">PW</span></div>
+        <span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><span className="avatar" title="Program workspace">PW</span></div>
     </header>
     <main className="content">
       {section === "grants" ? <GrantView/> : section === "data" ? <DataView/> : section === "settings" ? <SettingsView/> :

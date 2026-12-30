@@ -107,6 +107,14 @@ School code and month identify a response. Grant ID and month identify a grant r
 
 ## Getting started
 
+### Hosted demo without PostgreSQL
+
+The repository includes the supplied synthetic CSVs, indexed images and a generated read-only snapshot. On a hosting platform such as Vercel, set the project root to this directory, use `npm run build` as the build command, and set `DATA_MODE=seed` in the production environment. Redeploy after changing environment variables. No database is required in seed mode. Data reimport is disabled in this mode.
+
+To use PostgreSQL instead, set `DATA_MODE=postgres` and a reachable hosted `DATABASE_URL` in the deployment environment. Apply migrations with `npm run db:deploy` and populate the database with `npm run data:import` from an environment that can reach it. A localhost database URL only works on the machine hosting that database. Keep credentials in the hosting platform's secret settings.
+
+The snapshot is generated from the bundled source files using `npm run seed:build`. After changing source CSVs, validate and regenerate the snapshot before deploying. A production smoke test can be run after building with `node scripts/smoke-seed.mjs`.
+
 ### Prerequisites
 
 - Node.js 22.16 or newer and npm
@@ -145,6 +153,7 @@ Development and builds use webpack to accommodate restricted Windows environment
 | Variable | Purpose | Local default |
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection | See `.env.example` |
+| `DATA_MODE` | `seed` for read-only bundled data or `postgres` for PostgreSQL | PostgreSQL when a URL is set, otherwise seed |
 | `AI_ENABLED` | Enable optional Gemini integration | `false` |
 | `GEMINI_API_KEY` | Server-side API credential | Empty |
 

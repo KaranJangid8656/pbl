@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
+    "seed:build": "node scripts/build-seed.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",

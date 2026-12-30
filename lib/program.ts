@@ -1,10 +1,12 @@
 import { db } from "./db";
 import { filterRows, metrics, groupPerformance, compare, previousMonth, type Filters } from "./analytics";
+import { useSeed, seedRows, seedBlocks, seedDistricts } from "./seed";
 
 export async function programData(filters: Filters) {
-  const months = await db.monthlyResponse.findMany({select:{month:true},distinct:["month"],orderBy:{month:"asc"}});
+  const months = useSeed ? [...new Set(seedRows.map(r => r.month))].sort().map(month => ({month})) :
+    await db.monthlyResponse.findMany({select:{month:true},distinct:["month"],orderBy:{month:"asc"}});
   const periods = months.map(x => x.month);
-  const rows = await db.monthlyResponse.findMany({
+  const rows = useSeed ? seedRows : await db.monthlyResponse.findMany({
     where:{month:{in:periods},school:{...(filters.district ? {districtId:filters.district} : {}),...(filters.block ? {blockId:filters.block} : {})}},
     select:{schoolId:true,month:true,conducted:true,evidence:true,subject:true,classes:true,
       school:{select:{districtId:true,blockId:true,name:true}},grades:{select:{grade:true,enrollment:true,science:true,math:true}}}
@@ -15,7 +17,7 @@ export async function programData(filters: Filters) {
   const prev = previousMonth(filters.month);
   const previous = periods.includes(prev) ? metrics(select(prev),filters) : null;
   const trends = periods.map(month => ({month,...metrics(select(month),filters)}));
-  const [districts,blocks] = await Promise.all([
+  const [districts,blocks] = useSeed ? [seedDistricts,seedBlocks] : await Promise.all([
     db.district.findMany({orderBy:{id:"asc"}}),
     db.block.findMany({orderBy:{id:"asc"}})
   ]);

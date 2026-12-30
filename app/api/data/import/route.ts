@@ -1,9 +1,11 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import path from "node:path";
+import { useSeed } from "@/lib/seed";
 const run = promisify(execFile);
 let importing = false;
 export async function POST(request: Request) {
+  if (useSeed) return Response.json({error:"The bundled assessment dataset is read-only."},{status:403});
   const origin = request.headers.get("origin");
   if (!origin || origin !== new URL(request.url).origin) return Response.json({error:"Invalid origin"},{status:403});
   if (importing) return Response.json({error:"Import already running"},{status:409});
