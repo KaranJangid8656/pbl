@@ -1,12 +1,15 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import Link from "next/link";
-import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, Sun, Moon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, Sun, Moon, SlidersHorizontal } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import { sections, type Section } from "@/lib/sections";
 import { classifyRisk } from "@/lib/analytics";
 import type { programData } from "@/lib/program";
 import type { listGrants, grantDetail } from "@/lib/grants";
+import { evidenceItem } from "@/lib/evidence";
+import { EvidenceCards, EvidenceGallery } from "@/components/evidence-gallery";
 
 type Program = Awaited<ReturnType<typeof programData>>;
 type Grants = Awaited<ReturnType<typeof listGrants>>;
@@ -76,6 +79,11 @@ function Panel({title,subtitle,children,action}:{title:string;subtitle?:string;c
 }
 function Badge({value}:{value:string}) {
   return <span className={"badge "+value.toLowerCase().replaceAll(" ","-")}>{value}</span>;
+}
+function LoadingLine({label}:{label:string}) {
+  return <div className="page-loading-line" role="status" aria-live="polite">
+    <span className="sr-only">{label}</span>
+  </div>;
 }
 const tips = ["Review attendance in the lowest-performing districts.","Follow up on missing school evidence.","Check implementation progress with block teams."];
 function PerformanceTable({data,blocks=false,onDistrict}:{data:Program;blocks?:boolean;onDistrict?:(d:string)=>void}) {
@@ -155,31 +163,41 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
     {label:"Session attendance",value:num(m.attendance),icon:Activity},
     {label:"Attendance rate",value:fmt(m.attendanceRate),icon:BarChart3,delta:data.comparison.attendance.change}
   ] : [];
-  return <>
+  const trendAndPriority = data && <div className="two-col overview-charts"><Trend data={data}/><Panel title="Priority areas" subtitle="Districts with lowest attendance">
+    <div className="priority-list">{[...data.districtPerformance].sort((a,b) => (a.attendanceRate ?? 101)-(b.attendanceRate ?? 101)).slice(0,5).map(r =>
+      <div className="priority-row" key={r.name}><div><b>{r.name}</b><small>{r.schools} schools</small></div><div><Badge value={r.risk}/><b>{fmt(r.attendanceRate)}</b></div></div>)}</div>
+  </Panel></div>;
+  return <div className={section === "overview" ? "overview-page" : undefined}>
     <div className="intro"><div className="eyebrow">PROGRAM MONITORING</div><h1>{sections.find(s => s.id === section)?.label}</h1>
       <p>{section === "overview" ? "A monthly view of school implementation, evidence and attendance." : "Explore implementation performance across the selected reporting scope."}</p></div>
     <div className="filters">
+      <div className="filter-heading"><span><SlidersHorizontal size={15}/> Filter scope</span>
+        <button className="reset" onClick={() => setFilters({district:"",block:"",grade:"",subject:""})}>Reset filters</button></div>
+      <div className="filter-fields">
       <Select label="Reporting month" value={month} onChange={setMonth} options={(data?.periods ?? ["2025-07","2025-08","2025-09"]).map(value => ({value,label:monthLabel(value)}))}/>
       <Select label="District" value={filters.district} onChange={v => change("district",v)} options={options(data?.districts ?? [],"All districts")}/>
       <Select label="Block" value={filters.block} onChange={v => change("block",v)} options={options((data?.blocks ?? []).filter(b => !filters.district || b.districtId === filters.district).map(b => b.id),"All blocks")}/>
       <Select label="Grade" value={filters.grade} onChange={v => change("grade",v)} options={options(["6","7","8"],"All grades")}/>
       <Select label="Subject" value={filters.subject} onChange={v => change("subject",v)} options={options(["Math","Science","Math and Science","Not applicable"],"All subjects")}/>
-      <button className="reset" onClick={() => setFilters({district:"",block:"",grade:"",subject:""})}>Reset</button>
+      </div>
     </div>
     {error && <div className="alert">{error} <button onClick={refresh}>Retry</button></div>}
-    {!data && !error && <p className="empty">Loading program data…</p>}
+    {!data && !error && <LoadingLine label="Loading program insights"/>}
     {data && m && <>
-      {loading && <div className="loading">Updating selection…</div>}
+      {loading && <LoadingLine label="Updating selection"/>}
       {(section === "overview" || section === "program") && <>
-        <div className="kpis program-kpis">{cards.map(c => <div className="kpi" key={c.label}><div className="kpi-label">{c.label}<c.icon size={17}/></div>
+        <div className="section-heading"><div><h2>Implementation snapshot</h2><p>Key measures for the selected scope</p></div><span className="scope-tag"><span/> {monthLabel(month)}</span></div>
+        <div className="kpis program-kpis">{cards.slice(0,4).map(c => <div className="kpi" key={c.label}><div className="kpi-label">{c.label}<c.icon size={17}/></div>
           <strong>{c.value}</strong><small>{"delta" in c && c.delta != null ? <><span className={c.delta >= 0 ? "positive" : "negative"}>{c.delta >= 0 ? "+" : ""}{c.delta.toFixed(1)} pp</span> vs prior month</> : "Selected period"}</small>
           {c.label === "Participation" && <small>Previous {fmt(data.comparison.participation.previous)}</small>}
           {c.label === "Evidence submitted" && <small>Previous {fmt(data.comparison.evidence.previous)}</small>}
           {c.label === "Attendance rate" && <small>Previous {fmt(data.comparison.attendance.previous)}</small>}</div>)}</div>
-        <div className="two-col"><Trend data={data}/><Panel title="Priority areas" subtitle="Districts with lowest attendance">
-          <div className="priority-list">{[...data.districtPerformance].sort((a,b) => (a.attendanceRate ?? 101)-(b.attendanceRate ?? 101)).slice(0,5).map(r =>
-            <div className="priority-row" key={r.name}><div><b>{r.name}</b><small>{r.schools} schools</small></div><div><Badge value={r.risk}/><b>{fmt(r.attendanceRate)}</b></div></div>)}</div>
-        </Panel></div>
+        {section === "overview" && trendAndPriority}
+        <div className="volume-strip">{cards.slice(4).map(c => <div className="volume-item" key={c.label}>
+          <span className="volume-icon"><c.icon size={19}/></span><div><small>{c.label}</small><strong>{c.value}</strong>
+          {c.label === "Attendance rate" && <small>Previous {fmt(data.comparison.attendance.previous)} · {data.comparison.attendance.change == null ? "No comparison" : (data.comparison.attendance.change >= 0 ? "+" : "")+data.comparison.attendance.change.toFixed(1)+" pp"}</small>}</div>
+        </div>)}</div>
+        {section === "program" && trendAndPriority}
         {section === "program" && <div className="two-col"><AreaComparison data={data} blocks={false}/><AreaComparison data={data} blocks/></div>}
       </>}
       {section === "geography" && <><div className="two-col"><AreaComparison data={data} blocks={false}/><AreaComparison data={data} blocks/></div>
@@ -203,7 +221,7 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
       </Panel>}
       {section === "overview" && <PerformanceTable data={data}/>}
     </>}
-  </>;
+  </div>;
 }
 function GrantView() {
   const list = useResource<Grants>("/api/grants");
@@ -211,24 +229,41 @@ function GrantView() {
   const grantId = selected || list.data?.[0]?.id || "";
   const resource = useResource<{data:Grant;report:string}>(grantId ? `/api/grants/${encodeURIComponent(grantId)}?month=${period}` : null);
   const [generated,setGenerated] = useState<{key:string;text:string;mode:string}|null>(null);
+  const [exclusions,setExclusions] = useState<{key:string;ids:string[]}>({key:"",ids:[]});
   const [busy,setBusy] = useState(false), [error,setError] = useState("");
   const key = grantId+"|"+period;
   const g = resource.data?.data;
   const p = (g?.performance?.data ?? {}) as Record<string,unknown>;
+  const assets = g && g.grantId === grantId && g.month === period ?
+    g.evidence.map(e => evidenceItem({...e,grantMonth:{month:g.month,grant:g.grant}})) : [];
+  const selectedIds = assets.filter(e => exclusions.key !== key || !exclusions.ids.includes(e.id)).map(e => e.id);
+  const reportKey = key+"|"+[...selectedIds].sort().join(",");
+  const toggleEvidence = (id:string) => {
+    const ids = exclusions.key === key ? exclusions.ids : [];
+    setExclusions({key,ids:ids.includes(id) ? ids.filter(x => x !== id) : [...ids,id]});
+  };
   const generate = async () => {
     setBusy(true); setError("");
     try {
-      const r = await fetch(`/api/grants/${encodeURIComponent(grantId)}/report?month=${period}`,{method:"POST"});
+      const r = await fetch(`/api/grants/${encodeURIComponent(grantId)}/report?month=${period}`,{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({evidenceIds:selectedIds})
+      });
       const b = await r.json(); if (!r.ok) throw new Error(b.error);
-      setGenerated({key,text:b.report,mode:b.mode});
+      setGenerated({key:reportKey,text:b.report,mode:b.mode});
     } catch(e) { setError(String(e)); } finally { setBusy(false); }
   };
-  const report = generated?.key === key ? generated.text : resource.data?.report ?? "";
+  const evidenceText = assets.filter(e => selectedIds.includes(e.id)).map(e =>
+    `[${e.id}] ${e.title} — ${e.description} (Source: ${e.sourceFile}, row ${e.sourceRow}; ${e.month})`).join("\n");
+  const baseReport = generated?.key === reportKey ? generated.text : resource.data?.report ?? "";
+  const report = baseReport.split("\n\n").map(section => section.startsWith("Supporting evidence") ?
+    "Supporting evidence · synthetic assessment assets\n"+(evidenceText || "No evidence selected.") : section).join("\n\n");
   const downloadPdf = async () => {
     setError("");
     try {
       const {createReportPdf} = await import("@/lib/report-pdf");
-      createReportPdf(report,g?.grant.name ?? grantId,period).save(`${grantId}_${period}_report.pdf`);
+      createReportPdf(report,g?.grant.name ?? grantId,period,"Grant report",
+        assets.filter(e => selectedIds.includes(e.id)).map(e => ({label:e.id+" · "+e.title,url:window.location.origin+"/api/evidence/"+encodeURIComponent(e.id)})))
+        .save(`${grantId}_${period}_report.pdf`);
     } catch { setError("PDF download failed. Please try again."); }
   };
   return <>
@@ -236,6 +271,8 @@ function GrantView() {
     <div className="filters"><Select label="Grant" value={grantId} onChange={setSelected} options={(list.data ?? []).map(x => ({value:x.id,label:x.name}))}/>
       <Select label="Reporting month" value={period} onChange={setPeriod} options={(list.data?.find(x => x.id === grantId)?.months ?? []).map(x => ({value:x.month,label:monthLabel(x.month)}))}/></div>
     {(list.error || resource.error) && <div className="alert">{list.error || resource.error}</div>}
+    {!list.error && !resource.error && (!list.data || (grantId && (!g || g.grantId !== grantId || g.month !== period))) &&
+      <LoadingLine label="Loading grant details"/>}
     {g && g.grantId === grantId && g.month === period && <>
       <Panel title={g.grant.name} subtitle={g.grant.donor+" · "+g.grant.periodStart+" to "+g.grant.periodEnd} action={<Badge value={String(p.report_status ?? "Unavailable")}/>}>
         <div className="detail-grid"><div><small>Covered districts</small><b>{g.grant.coverage.map(c => c.districtId).join(", ")}</b></div>
@@ -251,22 +288,15 @@ function GrantView() {
           <div key={k}><small>{label}</small><b>{fmt(Number(p[k])*100)}</b></div>)}</div>
         <p className="body-copy">{String(p.milestone_summary ?? "")}</p><p className="body-copy">Risk status · {String(p.risk_status ?? "Unavailable")}</p>
       </Panel></div>
-      <Panel title="Supporting evidence" subtitle="Synthetic assets indexed for this grant and month">
-        <div className="evidence-grid">{g.evidence.map(e => {
-          const d = e.data as Record<string,unknown>;
-          return <article className="evidence-card" key={e.id}>
-            {/* Indexed images are served through a path-validated route. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={"/api/evidence/"+encodeURIComponent(e.id)} alt={String(d.title)}/>
-            <div><b>{String(d.title)}</b><p>{String(d.summary_or_caption)}</p><small>{String(d.usage_note)}</small></div></article>;
-        })}</div>{!g.evidence.length && <p className="empty">No indexed evidence for this period.</p>}
-      </Panel>
       <Panel title="Grant report preview" subtitle="Computed finance and source-provided outcomes"
         action={<button className="primary" disabled={busy} onClick={generate}><Sparkles size={16}/>{busy ? "Generating…" : "Generate report"}</button>}>
-        {error && <p className="alert">{error}</p>}<div className="report"><div className="report-tools"><Badge value={generated?.key === key ? generated.mode : "Deterministic"}/>
-          <div className="report-actions"><CopyButton text={report}/><button className="button" disabled={!report} onClick={downloadPdf}><Download size={15}/> Download PDF</button></div></div><p className="pre">{report}</p></div>
+        {error && <p className="alert">{error}</p>}<div className="report"><div className="report-tools"><Badge value={generated?.key === reportKey ? generated.mode : "Deterministic"}/>
+          <div className="report-actions"><CopyButton text={report}/><button className="button" disabled={!report} onClick={downloadPdf}><Download size={15}/> Download PDF</button></div></div><p className="pre">{report}</p>
+          <div className="report-evidence"><h3>Report evidence</h3><p className="body-copy">Choose synthetic assets indexed for this grant and month. Images provide context for review.</p>
+            <EvidenceCards items={assets} selectedIds={selectedIds} onSelect={toggleEvidence}/></div></div>
       </Panel>
     </>}
+    <EvidenceGallery grants={list.data ?? []}/>
   </>;
 }
 function DataView() {
@@ -282,6 +312,7 @@ function DataView() {
   };
   return <><div className="intro"><div className="eyebrow">SOURCE ADMINISTRATION</div><h1>Data Management</h1><p>Inspect imported records and refresh the six configured source files.</p></div>
     {error && <p className="alert">{error}</p>}
+    {!data && !error && <LoadingLine label="Loading source records"/>}
     {data && <><div className="kpis">{[["Schools",data.schools],["School-months",data.responses],["Grants",data.grants],["Evidence assets",data.assets]].map(([l,v]) =>
       <div className="kpi" key={l}><div className="kpi-label">{l}</div><strong>{num(Number(v))}</strong><small>Database records</small></div>)}</div>
       <Panel title="Import history" subtitle="Source files are validated before a transactional import."
@@ -304,6 +335,9 @@ export function Workspace({section}:{section:Section}) {
   const [month,setMonth] = useState("2025-09");
   const [filters,setFilters] = useState({district:"",block:"",grade:"",subject:""});
   const [menu,setMenu] = useState(false);
+  const router = useRouter();
+  const [pending,startNavigation] = useTransition();
+  const [destination,setDestination] = useState("");
   const label = sections.find(s => s.id === section)?.label ?? "Overview";
   return <div className="shell">
     <aside className={menu ? "sidebar open" : "sidebar"}>
@@ -311,13 +345,22 @@ export function Workspace({section}:{section:Section}) {
       <div className="nav-label">WORKSPACE</div>
       <nav>{sections.map((s,i) => {
         const Icon = icons[i];
-        return <Link href={s.id === "overview" ? "/" : "/"+s.id} key={s.id} className={section === s.id ? "nav-item active" : "nav-item"} onClick={() => setMenu(false)}><Icon size={19} strokeWidth={1.8}/>{s.label}</Link>;
+        return <Fragment key={s.id}>{i === 6 && <div className="nav-label nav-secondary">ADMINISTRATION</div>}
+          <Link href={s.id === "overview" ? "/" : "/"+s.id} className={section === s.id ? "nav-item active" : "nav-item"}
+            onNavigate={event => {
+              if (s.id === section) { setMenu(false); return; }
+              event.preventDefault();
+              setMenu(false); setDestination(s.label);
+              startNavigation(() => router.push(s.id === "overview" ? "/" : "/"+s.id));
+            }}><Icon size={19} strokeWidth={1.8}/>{s.label}
+            </Link></Fragment>;
       })}</nav>
-      <div className="sidebar-bottom"><div className="workspace-icon">M4</div><div><b>Program workspace</b><small>Assessment environment</small></div></div>
+      <div className="sidebar-bottom"><div><b>Program workspace</b><small>Assessment environment</small></div></div>
     </aside>
     <div className="main"><header className="topbar"><button className="menu-button" onClick={() => setMenu(!menu)} aria-label="Toggle navigation"><Menu size={20}/></button>
       <div className="crumb"><span>Workspace</span><ChevronRight size={14}/><b>{label}</b></div>
-      <div className="header-right"><span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><ThemeToggle/><span className="avatar" title="Program workspace">PW</span></div>
+      <div className="header-right">{pending && <LoadingLine label={`Opening ${destination}`}/>}
+        <span className="period"><CalendarDays size={15}/>{monthLabel(month)}</span><ThemeToggle/><span className="avatar" title="Program workspace">PW</span></div>
     </header>
     <main className="content">
       {section === "grants" ? <GrantView/> : section === "data" ? <DataView/> : section === "settings" ? <SettingsView/> :

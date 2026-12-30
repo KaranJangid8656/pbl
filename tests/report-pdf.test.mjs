@@ -7,3 +7,11 @@ test("grant report exports a paginated PDF", () => {
   assert.equal(bytes.subarray(0,5).toString(),"%PDF-");
   assert.ok(pdf.getNumberOfPages() > 1);
 });
+
+test("selected evidence links are embedded in the PDF", () => {
+  const url = "http://localhost:3000/api/evidence/MEDIA_AA_01";
+  const pdf = createReportPdf("Supporting evidence\nSynthetic assessment asset", "Grant AA", "2025-08", "Grant report", [{label:"MEDIA_AA_01",url}]);
+  const output = pdf.output();
+  assert.ok(output.includes("/URI"));
+  assert.ok(output.includes(url));
+});

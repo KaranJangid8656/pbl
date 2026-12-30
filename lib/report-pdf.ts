@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 
-export function createReportPdf(report: string, grantName: string, month: string, title = "Grant report") {
+export function createReportPdf(report: string, grantName: string, month: string, title = "Grant report",
+  evidenceLinks: {label:string;url:string}[] = []) {
   const pdf = new jsPDF({unit:"mm",format:"a4"});
   const width = 210, height = 297, margin = 18, contentWidth = width - margin * 2;
   let y = 23;
@@ -41,6 +42,17 @@ export function createReportPdf(report: string, grantName: string, month: string
       pdf.text(line,margin,y); y += 5;
     }
     y += 5;
+  }
+  if (evidenceLinks.length) {
+    if (y > height-42) nextPage();
+    pdf.setFont("helvetica","bold"); pdf.setFontSize(12); pdf.setTextColor(23,110,112);
+    pdf.text("Synthetic evidence image links",margin,y); y += 7;
+    pdf.setFont("helvetica","normal"); pdf.setFontSize(10);
+    for (const link of evidenceLinks) {
+      if (y > height-20) { nextPage(); pdf.setFont("helvetica","normal"); pdf.setFontSize(10); }
+      const label = link.label.replaceAll("·","|").slice(0,100);
+      pdf.textWithLink(label,margin,y,{url:link.url}); y += 6;
+    }
   }
   const pages = pdf.getNumberOfPages();
   for (let page=1;page<=pages;page++) {
