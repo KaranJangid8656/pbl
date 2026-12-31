@@ -92,6 +92,35 @@ select{appearance:none;width:100%;height:38px;border:1px solid var(--line);borde
 .two-col{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}
 .two-col>.panel{height:fit-content}
 .chart{height:260px;width:100%;min-width:0}
+.panel:has(> .area-pie-grid){container-type:inline-size}
+.area-pie-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.area-pie-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:15px;background:var(--surface);padding:16px;min-width:0;box-shadow:var(--shadow)}
+.area-pie-head{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.area-pie-head h3{font-size:16px;font-weight:700}
+.area-pie-head small,.area-risk small{font-size:11px;display:block}
+.area-risk{text-align:right;flex-shrink:0}
+.area-pie-content{display:flex;flex-direction:column;align-items:center;gap:12px;margin:14px 0;flex:1}
+.area-pie-visual{width:100%;height:160px;display:grid;place-items:center}
+.area-pie-visual .recharts-sector{cursor:crosshair;transition:opacity .15s}
+.area-pie-visual .recharts-sector:hover{opacity:.82}
+.area-pie-visual .recharts-tooltip-wrapper{z-index:4;pointer-events:none}
+.area-pie-legend{display:grid;gap:6px;width:100%;font-size:12px;color:var(--muted)}
+.area-pie-legend span{display:flex;align-items:center;gap:7px}
+.area-pie-legend b{margin-left:auto;color:var(--ink)}
+.area-pie-legend i{width:10px;height:10px;border-radius:3px;background:#4568c4;flex-shrink:0}
+.area-pie-legend span:nth-child(2) i{background:#a99ae4}
+.area-pie-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;border-top:1px solid var(--line-soft);padding-top:10px}
+.area-pie-footer small{font-size:11px}
+.area-pie-link{display:inline-flex;align-items:center;gap:3px;color:var(--accent-ink);font-size:12px;font-weight:650;background:none;border:0;padding:0}
+.area-pie-link:hover{text-decoration:underline}
+.area-pagination,.area-pagination>div{display:flex;align-items:center;gap:8px}
+.area-pagination{justify-content:space-between;margin-top:16px;flex-wrap:wrap}
+@container (max-width:700px){
+  .area-pie-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container (max-width:420px){
+  .area-pie-grid{grid-template-columns:1fr}
+}
 .legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:5px 0}
 .legend span{display:flex;align-items:center;gap:5px}
 .legend i{width:8px;height:8px;border-radius:50%}

@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState, useTransition, type ReactNode } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LayoutGrid, ChartNoAxesCombined, Map, ShieldAlert, FileText, Sparkles, Database, Settings, ChevronRight, ChevronDown, School, Users, ClipboardCheck, GraduationCap, Activity, TrendingUp, CalendarDays, Copy, RefreshCw, Menu, Check, BarChart3, Download, SlidersHorizontal } from "lucide-react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
 import { sections, type Section } from "@/lib/sections";
 import { classifyRisk } from "@/lib/analytics";
 import type { programData } from "@/lib/program";
@@ -95,6 +95,51 @@ function AreaComparison({data,blocks}:{data:Program;blocks:boolean}) {
     </BarChart></ResponsiveContainer></div>
   </Panel>;
 }
+function AreaParticipation({data,blocks=false,onSelect}:{data:Program;blocks?:boolean;onSelect:(name:string,district:string)=>void}) {
+  const [page,setPage] = useState(0);
+  const rows = [...(blocks ? data.blockPerformance : data.districtPerformance)]
+    .sort((a,b) => a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const pageSize = 6, pages = Math.max(1,Math.ceil(rows.length/pageSize));
+  const current = Math.min(page,pages-1);
+  return <Panel title={blocks ? "Block participation" : "District participation"}
+    subtitle="Schools conducting PBL as a share of sampled schools">
+    {!rows.length ? <p className="empty">No matching areas.</p> : <>
+      <div className="area-pie-grid">{rows.slice(current*pageSize,(current+1)*pageSize).map(r => {
+        const rate = r.participationRate;
+        return <article className="area-pie-card" key={r.name}>
+          <div className="area-pie-head"><div><h3>{r.name}</h3>{blocks && <small>{r.district}</small>}</div>
+            <div className="area-risk"><small>Attendance risk</small><Badge value={r.risk}/></div></div>
+          <div className="area-pie-content">
+            <div className="area-pie-visual" aria-label={`${r.name} participation chart`}>
+              {rate === null ? <span className="body-copy">No participation data</span> :
+                <PieChart width={180} height={160}>
+                  <Pie data={[{name:"Participating",value:rate},{name:"Not participating",value:100-rate}]}
+                    dataKey="value" nameKey="name" cx={90} cy={80} outerRadius={68}
+                    startAngle={90} endAngle={-270} isAnimationActive={false}>
+                    <Cell fill="#4568c4"/><Cell fill="#a99ae4"/>
+                  </Pie>
+                  <Tooltip formatter={value => fmt(Number(value))} contentStyle={{
+                    background:"var(--surface)",border:"1px solid var(--line)",borderRadius:8,color:"var(--ink)",fontSize:12
+                  }}/>
+                </PieChart>}
+            </div>
+            <div className="area-pie-legend">
+              <span><i/> Participating <b>{num(r.participating)}</b></span>
+              <span><i/> Not participating <b>{num(r.schools-r.participating)}</b></span>
+            </div>
+          </div>
+          <div className="area-pie-footer"><small>{num(r.schools)} sampled schools</small>
+          <button className="area-pie-link" onClick={() => onSelect(r.name,r.district)}>
+            {blocks ? "Filter to block" : "Explore district"} <ChevronRight size={14}/>
+          </button></div>
+        </article>;
+      })}</div>
+      <div className="area-pagination"><small>Showing {current*pageSize+1}–{Math.min((current+1)*pageSize,rows.length)} of {rows.length}</small>
+        <div><button className="button" disabled={current === 0} onClick={() => setPage(current-1)}>Previous</button>
+          <button className="button" disabled={current >= pages-1} onClick={() => setPage(current+1)}>Next</button></div></div>
+    </>}
+  </Panel>;
+}
 function ProgramView({section,month,setMonth,filters,setFilters}:{section:Section;month:string;setMonth:(m:string)=>void;filters:{district:string;block:string;grade:string;subject:string};setFilters:(f:{district:string;block:string;grade:string;subject:string})=>void}) {
   const params = new URLSearchParams({month});
   Object.entries(filters).forEach(([k,v]) => { if (v) params.set(k,v); });
@@ -174,6 +219,8 @@ function ProgramView({section,month,setMonth,filters,setFilters}:{section:Sectio
         {section === "program" && <div className="two-col"><AreaComparison data={data} blocks={false}/><AreaComparison data={data} blocks/></div>}
       </>}
       {section === "geography" && <><div className="two-col"><AreaComparison data={data} blocks={false}/><AreaComparison data={data} blocks/></div>
+        <AreaParticipation key={key+"district"} data={data} onSelect={name => change("district",name)}/>
+        <AreaParticipation key={key+"block"} data={data} blocks onSelect={(name,district) => setFilters({...filters,district,block:name})}/>
         <PerformanceTable data={data} onDistrict={d => change("district",d)}/>{filters.district && <PerformanceTable data={data} blocks/>}</>}
       {section === "risks" && <><Panel title="Risk classification" subtitle="Classification uses attendance rates. Each indicator can be reviewed independently.">
         <div className="risk-legend">{[["On Track","≥ 75%"],["Behind","60–<75%"],["At Risk","35–<60%"],["Critical","<35%"]].map(([s,t]) => <div key={s}><Badge value={s}/> {t}</div>)}</div></Panel>

@@ -12,7 +12,7 @@ export function displayEvidenceCaption(caption:string): string {
   if (caption === "Synthetic clipping summary about improved project-based learning participation and evidence review practices.")
     return "The clipping summarizes reported improvements in project-based learning participation and evidence review practices.";
   if (caption === "Synthetic image representing students receiving recognition for completed PBL work.")
-    return "Students receiving recognition for completed project-based learning work.";
+    return "A synthetic recognition graphic for completed project-based learning work.";
   return caption;
 }
 export function evidenceItem(asset: {
